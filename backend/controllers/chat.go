@@ -132,7 +132,7 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		return
 	}
-
+          //run when readpump gets message(json -> go struct)
 	onMessage := func(_ *realtime.Client, payload []byte) {
 		var req SendMessageRequest
 
@@ -146,10 +146,10 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 			log.Printf("failed to send websocket for chat %s: %v", chatID, err)
 		}
 	}
-
+       // creation and start of a client
 	client := realtime.NewClient(c.hub, chatID, conn, onMessage)
 	client.Run()
-}
+} 
 
 func writeChatError(w http.ResponseWriter, err error, fallback string) {
 	switch {

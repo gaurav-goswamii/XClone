@@ -37,7 +37,7 @@ function formatTime(iso: string): string {
 }
 
 function makeWebSocketURL(chatID: string): string {
-  const base = API_BASE || window.location.origin;
+  const base = API_BASE 
   const url = new URL(base)
 
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:"
