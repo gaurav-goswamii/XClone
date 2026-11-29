@@ -1,15 +1,15 @@
 package controllers
 
 import (
-	"encoding/json"
-	"errors"
-	"net/http"
-	"strings"
+	"backend/realtime"
 	"backend/service"
 	"backend/utils"
-	"backend/realtime"
+	"encoding/json"
+	"errors"
 	"github.com/gorilla/websocket"
 	"log"
+	"net/http"
+	"strings"
 )
 
 const maxChatBodyBytes = 16 << 10
@@ -17,14 +17,14 @@ const maxChatBodyBytes = 16 << 10
 type ChatController struct {
 	chatService *service.ChatService
 	jwtSecret   string
-	hub *realtime.Hub
+	hub         *realtime.Hub
 }
 
 func NewChatController(chatService *service.ChatService, jwtSecret string, hub *realtime.Hub) *ChatController {
 	return &ChatController{
 		chatService: chatService,
 		jwtSecret:   jwtSecret,
-		hub: hub,
+		hub:         hub,
 	}
 }
 
@@ -93,7 +93,10 @@ func (c *ChatController) ChatsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-var chatUpgrader = websocket.Upgrader{}
+var chatUpgrader = websocket.Upgrader{
+	CheckOrigin: func(r *http.Request) bool {
+		return r.Header.Get("Origin") == "http://localhost:3000"
+	}}
 
 func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -112,16 +115,16 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if _,err := c.chatService.GetChat(claims.UserID, chatID); err != nil {
+	if _, err := c.chatService.GetChat(claims.UserID, chatID); err != nil {
 		writeChatError(w, err, "failed to open chat")
 		return
 	}
-     
+
 	conn, err := chatUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
-          //run when readpump gets message(json -> go struct)
+	//run when readpump gets message(json -> go struct)
 	onMessage := func(_ *realtime.Client, payload []byte) {
 		var req SendMessageRequest
 
@@ -135,10 +138,10 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 			log.Printf("failed to send websocket for chat %s: %v", chatID, err)
 		}
 	}
-       // creation and start of a client
+	// creation and start of a client
 	client := realtime.NewClient(c.hub, chatID, conn, onMessage)
 	client.Run()
-} 
+}
 
 func writeChatError(w http.ResponseWriter, err error, fallback string) {
 	switch {

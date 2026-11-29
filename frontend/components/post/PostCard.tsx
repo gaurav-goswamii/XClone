@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import UserAvatar from "../ui/UserAvatar";
 import { useRouter } from "next/navigation";
+import { error } from "console";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 export interface PostMedia {
   ordinal: number;
@@ -40,6 +43,26 @@ interface PostCardProps {
   onDelete?: (postId: string) => void;
 }
 
+const openChatForRecipent = async (username: string) => {
+  const cleanUsername = username.trim().replace(/^@/, "").toLowerCase()
+
+    const response = await fetch(`${API_BASE}/api/chats`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: cleanUsername }),
+  });
+
+  const data = await response.json()
+
+  if(!response.ok) {
+    throw new Error(data.message || "Could not open chat.")
+  }
+
+  return data.data.chat.id;
+}
+
+
 export default function PostCard({
   post,
   isOwner = false,
@@ -54,6 +77,32 @@ export default function PostCard({
   const canManage = isOwner && Boolean(onEdit || onDelete);
   const router = useRouter()
   const postHref = `/post/${encodeURIComponent(post.id)}`
+
+  const [recipientUsername, SetRecipientUsername] = useState("")
+
+const handleShare = async () => {
+  try{
+    const chatID = await openChatForRecipent(recipientUsername)
+    console.log("chat to share into", chatID)
+
+    const response = await fetch(
+      `${API_BASE}/api/chats/${chatID}/messages`,
+      { method: "POST",
+        credentials: "include",
+        headers: {
+           "Content-Type": "application/json"
+        }, body: JSON.stringify({ content: "Shared a post", post_id: post.id})
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error("Could not share the post.")
+    }
+  } catch {
+    console.error(error)
+  }
+}
+
 
   return (
     <article
@@ -242,11 +291,15 @@ export default function PostCard({
             </div>
             <span>{post.likes > 0 ? post.likes : ""}</span>
           </button>
-
+          <input 
+          value={recipientUsername}
+          onChange={(event) => SetRecipientUsername(event.target.value)}
+          placeholder="@username"/>
           <button
-            type="button"
+            type="submit"
             className="flex items-center gap-2 group hover:text-[#1d9bf0] transition cursor-pointer p-1 -m-1 rounded-full"
             aria-label="Share"
+             onClick={handleShare}
           >
             <div className="p-1.5 rounded-full group-hover:bg-[#1d9bf0]/10 transition">
               <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="1.8">

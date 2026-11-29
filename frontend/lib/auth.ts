@@ -2,14 +2,6 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import type { CurrentUser } from "./user";
 
-/**
- * Server-side only. Do not import this file from a client component — it reads
- * request cookies, which only exist on the server. Client components that need
- * the user receive it as a prop; see app/(protected)/layout.tsx.
- *
- * On the server there is no dev-server rewrite to lean on, so the backend has
- * to be addressed absolutely rather than via a relative /api path.
- */
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 /**

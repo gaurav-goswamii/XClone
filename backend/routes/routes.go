@@ -1,13 +1,13 @@
 package routes
 
 import (
-	"net/http"
 	"backend/config"
 	"backend/controllers"
 	"backend/middleware"
 	"backend/realtime"
 	"backend/repository"
 	"backend/service"
+	"net/http"
 )
 
 func SetupRouter(
@@ -98,9 +98,9 @@ func SetupRouter(
 	mux.HandleFunc("/api/users/", authController.GetUserProfileHandler)
 
 	mux.HandleFunc("/api/chats", chatController.ChatsHandler)
- 	mux.HandleFunc("/api/chats/{id}/messages", chatController.MessagesHandler)
-    mux.HandleFunc("/api/chats/{id}/ws", chatController.ChatWebSocketHandler)
- 
+	mux.HandleFunc("/api/chats/{id}/messages", chatController.MessagesHandler)
+	mux.HandleFunc("/api/chats/{id}/ws", chatController.ChatWebSocketHandler)
+
 	handler := middleware.CORSMiddleware(mux)
 	handler = middleware.LoggerMiddleware(handler)
 

@@ -36,18 +36,18 @@ type Comment struct {
 }
 
 type Chat struct {
-	    ID string `json:"id"`
-		User1ID string `json:"user1_id"`
-		User2ID string `json:"user2_id"`
-		CreatedAt time.Time `json:"created_at"`
+	ID        string    `json:"id"`
+	User1ID   string    `json:"user1_id"`
+	User2ID   string    `json:"user2_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Message struct {
-	ID string `json:"id"`
-	ChatID string `json:"chat_id"`
-	SenderID string `json:"sender_id"`
-	Content string `json:"content"`
-	Seq int64 `json:"seq"`
+	ID        string    `json:"id"`
+	ChatID    string    `json:"chat_id"`
+	SenderID  string    `json:"sender_id"`
+	Content   string    `json:"content"`
+	Seq       int64     `json:"seq"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -78,7 +78,7 @@ type PostResponse struct {
 
 type PostLikeResult struct {
 	Liked bool `json:"liked"`
-	Likes int `json:"likes"`
+	Likes int  `json:"likes"`
 }
 
 type CommentResponse struct {

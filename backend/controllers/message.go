@@ -9,6 +9,7 @@ import (
 
 type SendMessageRequest struct {
 	Content string `json:"content"`
+	PostID string `json:"post_id"`
 }
 
 func (c *ChatController) MessagesHandler(w http.ResponseWriter, r *http.Request) {

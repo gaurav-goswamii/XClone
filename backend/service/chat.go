@@ -8,11 +8,11 @@ import (
 )
 
 var (
-	ErrUnauthorized = errors.New("unauthorized user")
-	ErrInvalidUser  = errors.New("invalid user")
-	ErrChatNotFound = repository.ErrChatNotFound
-	ErrRecipientNotFound = errors.New("recipient not found")
-	ErrCannotMessageSelf = errors.New("you cannot message yourself")
+	ErrUnauthorized       = errors.New("unauthorized user")
+	ErrInvalidUser        = errors.New("invalid user")
+	ErrChatNotFound       = repository.ErrChatNotFound
+	ErrRecipientNotFound  = errors.New("recipient not found")
+	ErrCannotMessageSelf  = errors.New("you cannot message yourself")
 )
 
 type MessagePublisher interface {
@@ -26,7 +26,6 @@ type ChatService struct {
 	publisher   MessagePublisher
 }
 
-
 func NewChatService(
 	chatRepo repository.ChatRepository,
 	messageRepo repository.MessageRepository,
@@ -37,7 +36,7 @@ func NewChatService(
 		chatRepo:    chatRepo,
 		messageRepo: messageRepo,
 		userRepo:    userRepo,
-		publisher: publisher,
+		publisher:   publisher,
 	}
 }
 
