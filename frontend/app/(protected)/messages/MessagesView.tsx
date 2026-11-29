@@ -5,9 +5,8 @@ import Link from "next/link";
 import UserAvatar from "@/components/ui/UserAvatar";
 import type { CurrentUser } from "@/lib/user";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 const MESSAGE_LIMIT = 2000;
-
 
 interface Chat {
   id: string;
@@ -36,28 +35,16 @@ function formatTime(iso: string): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function makeWebSocketURL(chatID: string): string {
-  const base = API_BASE 
-  const url = new URL(base)
-
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:"
-  url.pathname = `/api/chats/${encodeURIComponent(chatID)}/ws`
-  url.search = ""
-  url.hash = ""
-
-  return url.toString()
-}
-
 function mergeMessages(...groups: Message[][]): Message[] {
-  const byID = new Map<string, Message>()
+  const byID = new Map<string, Message>();
 
   for (const group of groups) {
     for (const message of group) {
-      byID.set(message.id, message)
+      byID.set(message.id, message);
     }
   }
 
-  return [...byID.values()].sort((a, b) => a.seq - b.seq)
+  return [...byID.values()].sort((a, b) => a.seq - b.seq);
 }
 
 interface MessagesViewProps {
@@ -65,8 +52,8 @@ interface MessagesViewProps {
 }
 
 export default function MessagesView({ user }: MessagesViewProps) {
-  const [isConnected, setIsConnected] = useState(false)
-const socketRef = useRef<WebSocket | null>(null)
+  const [isConnected, setIsConnected] = useState(false);
+  const socketRef = useRef<WebSocket | null>(null);
 
   const [chat, setChat] = useState<Chat | null>(null);
   const [partnerUsername, setPartnerUsername] = useState<string>("");
@@ -108,6 +95,7 @@ const socketRef = useRef<WebSocket | null>(null)
       }
 
       const data = await res.json();
+      // Store the returned chat.
       setChat(data.data.chat);
       setPartnerUsername(username);
       setMessages([]);
@@ -141,64 +129,68 @@ const socketRef = useRef<WebSocket | null>(null)
     if (!chatID) return;
 
     let cancelled = false;
-    const socket = new WebSocket(makeWebSocketURL(chatID))
-    socketRef.current = socket
+    //http to ws
+    const socketURL = API_BASE.replace(/^http/, "ws");
+    // connct to addres
+    const socket = new WebSocket(
+      //build ws address
+      new URL(`/api/chats/${chatID}/ws`, socketURL).toString(),
+    );
+    //saving connection for other handlers access
+    socketRef.current = socket;
+    const isCurrentSocket = () => !cancelled && socketRef.current === socket;
 
-    setIsLoadingMessages(true)
-    setMessagesError(null)
-    setIsConnected(false)
+    setIsLoadingMessages(true);
+    setMessagesError(null);
+    setIsConnected(false);
 
     void loadMessages(chatID).then((fetched) => {
-      if (cancelled) return
+      if (cancelled) return;
 
-      setIsLoadingMessages(false)
+      setIsLoadingMessages(false);
 
       if (fetched === null) {
-        setMessagesError("Could not load messages.")
-        return
+        setMessagesError("Could not load messages.");
+        return;
       }
 
-      setMessagesError(null)
-      setMessages((current) => mergeMessages(current, fetched))
-    })
+      setMessages((current) => mergeMessages(current, fetched));
+    });
 
     socket.onopen = () => {
-      if (cancelled || socketRef.current !== socket) return
-      setIsConnected(true)
-    }
+      if (!isCurrentSocket()) return;
+      setIsConnected(true);
+    };
 
     socket.onmessage = (event) => {
-      if (cancelled || socketRef.current !== socket) return
-      if (typeof event.data !== "string") return
+      if (!isCurrentSocket() || typeof event.data !== "string") return;
 
       try {
-        const message = JSON.parse(event.data) as Message
-        if (!message.id || message.chat_id !== chatID) return
+        const message = JSON.parse(event.data) as Message;
+        if (!message.id || message.chat_id !== chatID) return;
 
-        setMessages((current) => mergeMessages(current, [message]))
+        setMessages((current) => mergeMessages(current, [message]));
       } catch {
-        setSendError("Could not read a message from the chat connection.")
+        setSendError("Could not read a message from the chat connection.");
       }
-    }
+    };
 
     socket.onerror = () => {
-      if (cancelled || socketRef.current !== socket) return
-      setIsConnected(false)
-      setSendError("Chat connection failed.")
-    }
+      if (!isCurrentSocket()) return;
+      setIsConnected(false);
+      setSendError("Chat connection failed.");
+    };
 
     socket.onclose = () => {
-      if (cancelled || socketRef.current !== socket) return
-      setIsConnected(false)
-      setSendError("Chat connection closed. Reopen the chat to reconnect.")
-    }
+      if (!isCurrentSocket()) return;
+      setIsConnected(false);
+      setSendError("Chat connection closed. Reopen the chat to reconnect.");
+    };
 
     return () => {
       cancelled = true;
-      if (socketRef.current === socket) {
-        socketRef.current = null
-      }
-      socket.close()
+      if (socketRef.current === socket) socketRef.current = null;
+      socket.close();
     };
   }, [chat?.id, loadMessages]);
 
@@ -212,18 +204,17 @@ const socketRef = useRef<WebSocket | null>(null)
     const content = draft.trim();
     if (!chat || !content || isSending) return;
 
-    const socket = socketRef.current
+    const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
-      setSendError("Chat is not connected. Reopen the chat and try again.")
-      return
+      setSendError("Chat is not connected. Reopen the chat and try again.");
+      return;
     }
 
     setIsSending(true);
     setSendError(null);
 
     try {
-       
-      socket.send(JSON.stringify({ content }))
+      socket.send(JSON.stringify({ content }));
       setDraft("");
     } catch {
       setSendError("Could not send the message. Please try again.");

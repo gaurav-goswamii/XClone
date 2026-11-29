@@ -8,7 +8,6 @@ import (
 	"backend/service"
 	"backend/utils"
 	"backend/realtime"
-	"os"
 	"github.com/gorilla/websocket"
 	"log"
 )
@@ -94,17 +93,7 @@ func (c *ChatController) ChatsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-var chatUpgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		origin := r.Header.Get("Origin")
-		allowedOrigin := os.Getenv("FRONTEND_ORIGIN")
-		if allowedOrigin == "" {
-			allowedOrigin = "http://localhost:3000"
-		}
-
-		return origin == allowedOrigin
-	},
-}
+var chatUpgrader = websocket.Upgrader{}
 
 func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -127,7 +116,7 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 		writeChatError(w, err, "failed to open chat")
 		return
 	}
-
+     
 	conn, err := chatUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
