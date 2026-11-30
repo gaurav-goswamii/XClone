@@ -23,6 +23,7 @@ type ChatService struct {
 	chatRepo    repository.ChatRepository
 	messageRepo repository.MessageRepository
 	userRepo    repository.UserRepository
+	postRepo     repository.PostRepository
 	publisher   MessagePublisher
 }
 
@@ -30,12 +31,14 @@ func NewChatService(
 	chatRepo repository.ChatRepository,
 	messageRepo repository.MessageRepository,
 	userRepo repository.UserRepository,
+	postRepo repository.PostRepository,
 	publisher MessagePublisher,
 ) *ChatService {
 	return &ChatService{
 		chatRepo:    chatRepo,
 		messageRepo: messageRepo,
 		userRepo:    userRepo,
+		postRepo: postRepo,
 		publisher:   publisher,
 	}
 }

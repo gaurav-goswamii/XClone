@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"backend/models"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -68,7 +69,23 @@ func (c *ChatController) sendMessage(w http.ResponseWriter, r *http.Request, cha
 		return
 	}
 
-	message, err := c.chatService.SendMessage(claims.UserID, chatID, req.Content)
+	var message *models.Message
+	var err error
+	
+	if strings.TrimSpace(req.PostID) != "" {
+		message, err = c.chatService.SharePost(
+			claims.UserID,
+			chatID,
+			req.PostID,
+		)
+	} else {
+		message, err = c.chatService.SendMessage(
+			claims.UserID,
+			chatID,
+			req.Content,
+		)
+	}
+
 	if err != nil {
 		writeChatError(w, err, "failed to send message")
 		return

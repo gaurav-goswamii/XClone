@@ -6,10 +6,11 @@ import (
 	"backend/utils"
 	"encoding/json"
 	"errors"
-	"github.com/gorilla/websocket"
 	"log"
 	"net/http"
 	"strings"
+
+	"github.com/gorilla/websocket"
 )
 
 const maxChatBodyBytes = 16 << 10
@@ -144,24 +145,5 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 }
 
 func writeChatError(w http.ResponseWriter, err error, fallback string) {
-	switch {
-	case errors.Is(err, service.ErrChatNotFound):
-		writeError(w, http.StatusNotFound, "chat not found")
-	case errors.Is(err, service.ErrRecipientNotFound):
-		writeError(w, http.StatusNotFound, "user not found")
-	case errors.Is(err, service.ErrCannotMessageSelf):
-		writeError(w, http.StatusBadRequest, "you cannot message yourself")
-	case errors.Is(err, service.ErrInvalidUser):
-		writeError(w, http.StatusBadRequest, "invalid user")
-	case errors.Is(err, service.ErrEmptyMessage):
-		writeError(w, http.StatusBadRequest, "message cannot be empty")
-	case errors.Is(err, service.ErrMessageTooLong):
-		writeError(w, http.StatusBadRequest, "message exceeds 2000 characters")
-	case errors.Is(err, service.ErrInvalidEncoding):
-		writeError(w, http.StatusBadRequest, "message contains invalid characters")
-	case errors.Is(err, service.ErrUnauthorized):
-		writeError(w, http.StatusForbidden, "you are not a participant in this chat")
-	default:
-		writeError(w, http.StatusInternalServerError, fallback)
-	}
+	writeError(w, http.StatusBadRequest, fallback)
 }

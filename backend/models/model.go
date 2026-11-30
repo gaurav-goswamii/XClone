@@ -48,6 +48,7 @@ type Message struct {
 	SenderID  string    `json:"sender_id"`
 	Content   string    `json:"content"`
 	Seq       int64     `json:"seq"`
+	PostID    *string   `json:"post_id,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
 

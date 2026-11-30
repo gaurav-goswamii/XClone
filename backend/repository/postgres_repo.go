@@ -815,8 +815,8 @@ func NewPostgresMessageRepository(db *sql.DB) *PostgresMessageRepository {
 
 func (r *PostgresMessageRepository) Create(message *models.Message) error {
 
-	query := `INSERT INTO message (id, chat_id, sender_id, content)
- VALUES($1, $2, $3, $4)
+	query := `INSERT INTO message (id, chat_id, sender_id, content, post_id)
+ VALUES($1, $2, $3, $4, $5)
  RETURNING seq, created_at`
 
 	err := r.db.QueryRow(
@@ -825,6 +825,7 @@ func (r *PostgresMessageRepository) Create(message *models.Message) error {
 		message.ChatID,
 		message.SenderID,
 		message.Content,
+		message.PostID,
 	).Scan(&message.Seq, &message.CreatedAt)
 
 	return err
@@ -832,7 +833,7 @@ func (r *PostgresMessageRepository) Create(message *models.Message) error {
 
 func (r *PostgresMessageRepository) ListByChat(chatID string) ([]models.Message, error) {
 	query := `
-	SELECT id, chat_id, sender_id, content, seq, created_at
+	SELECT id, chat_id, sender_id, content, post_id, seq, created_at
         FROM message
         WHERE chat_id = $1
         ORDER BY seq ASC`
@@ -853,6 +854,7 @@ func (r *PostgresMessageRepository) ListByChat(chatID string) ([]models.Message,
 			&message.ChatID,
 			&message.SenderID,
 			&message.Content,
+			&message.PostID,
 			&message.Seq,
 			&message.CreatedAt,
 		)

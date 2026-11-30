@@ -36,7 +36,8 @@ func SetupRouter(
 	)
 
 	hub := realtime.NewHub()
-	chatService := service.NewChatService(chatRepo, messageRepo, userRepo, hub)
+	chatService := service.NewChatService(
+		chatRepo, messageRepo, userRepo, postRepo, hub)
 
 	commentService := service.NewCommentService(commentRepo, postRepo)
 

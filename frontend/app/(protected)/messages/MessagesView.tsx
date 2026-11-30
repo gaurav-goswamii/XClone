@@ -20,8 +20,53 @@ interface Message {
   chat_id: string;
   sender_id: string;
   content: string;
+  post_id?: string | null;
   seq: number;
   created_at: string;
+}
+
+interface SharedPost {
+  content: string;
+  author_username: string
+  media?: { ordinal: number; url: string}[]
+}
+
+function SharedPostPreview({postID}: {postID: string}) {
+  const [post, setPost] = useState<SharedPost | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    fetch(`${API_BASE}/api/posts/${postID}`,
+      { credentials: "include"})
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {if(!cancelled) setPost(data?.data?.post ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setPost(null)
+      })
+
+      return () => {
+        cancelled = true
+      }
+  }, [postID])
+
+  return(
+    <Link href={`/post/${postID}`}>
+      {post ? (
+      <div className="mt-2 rounded-xl border border-white/20 p-3">
+         <p className="text-xs">@{post.author_username}</p>
+         <p className="whitespace-pre-wrap">{post.content}</p>
+         {post.media?.map((item) => (
+          <img key={item.ordinal} src={item.url} alt="Shared post"/>
+         ))}
+      </div>
+      ) : (
+<p>View shared post</p>
+      )}
+    </Link>
+  )
+
 }
 
 async function errorFrom(res: Response, fallback: string): Promise<string> {
@@ -316,6 +361,11 @@ export default function MessagesView({ user }: MessagesViewProps) {
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                  
+                  {message.post_id && (
+                    <SharedPostPreview postID={message.post_id}/>
+                  )}
+
                   <p
                     className={`text-[11px] mt-1 ${
                       isOwn ? "text-white/70" : "text-[#71767b]"
