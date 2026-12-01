@@ -23,9 +23,9 @@ func (r *PostgresCommentRepository) Create(comment *models.Comment) (*models.Com
 	defer func() { _ = tx.Rollback() }()
 
 	_, err = tx.Exec(`
-		INSERT INTO comments (id, post_id, user_id, content)
-		VALUES ($1, $2, $3, $4)
-	`, comment.ID, comment.PostID, comment.UserID, comment.Content)
+		INSERT INTO comments (id, post_id, user_id, parent_id, content)
+		VALUES ($1, $2, $3, $4, $5)
+	`, comment.ID, comment.PostID, comment.UserID, comment.ParentID, comment.Content)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (r *PostgresCommentRepository) ListByPost(postID string, limit, offset int)
 
 	query := `
 		SELECT c.id, c.post_id, c.user_id, u.name, u.username,
-		       COALESCE(u.avatar_url, ''), c.content, c.created_at
+		       COALESCE(u.avatar_url, ''), c.parent_id, c.content, c.created_at
 		FROM comments c
 		JOIN users u ON c.user_id = u.id
 		WHERE c.post_id = $1
@@ -84,6 +84,9 @@ func (r *PostgresCommentRepository) ListByPost(postID string, limit, offset int)
 	comments := make([]*models.CommentResponse, 0)
 	for rows.Next() {
 		var comment models.CommentResponse
+        
+		var parentID sql.NullString
+		
 		if err := rows.Scan(
 			&comment.ID,
 			&comment.PostID,
@@ -91,11 +94,17 @@ func (r *PostgresCommentRepository) ListByPost(postID string, limit, offset int)
 			&comment.AuthorName,
 			&comment.AuthorUsername,
 			&comment.AuthorAvatar,
+			&parentID,
 			&comment.Content,
 			&comment.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
+
+		if parentID.Valid {
+			comment.ParentID = &parentID.String
+		}
+
 		comments = append(comments, &comment)
 	}
 	if err := rows.Err(); err != nil {
@@ -106,24 +115,34 @@ func (r *PostgresCommentRepository) ListByPost(postID string, limit, offset int)
 
 func (r *PostgresCommentRepository) GetByID(id string) (*models.Comment, error) {
 	query := `
-		SELECT id, post_id, user_id, content, created_at
+		SELECT id, post_id, user_id, parent_id, content, created_at
 		FROM comments
 		WHERE id = $1
 	`
 	var comment models.Comment
+
+	var parentID sql.NullString
+
 	err := r.db.QueryRow(query, strings.TrimSpace(id)).Scan(
 		&comment.ID,
 		&comment.PostID,
 		&comment.UserID,
+		&parentID,
 		&comment.Content,
 		&comment.CreatedAt,
 	)
+
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrCommentNotFound
 		}
 		return nil, err
 	}
+
+		if parentID.Valid {
+		comment.ParentID = &parentID.String
+	}
+
 	return &comment, nil
 }
 
@@ -175,10 +194,12 @@ type commentRowScanner interface {
 
 func scanCommentResponse(row commentRowScanner) (*models.CommentResponse, error) {
 	var comment models.CommentResponse
+	var parentID sql.NullString
 	err := row.Scan(
 		&comment.ID,
 		&comment.PostID,
 		&comment.UserID,
+		&parentID,
 		&comment.AuthorName,
 		&comment.AuthorUsername,
 		&comment.AuthorAvatar,
@@ -191,11 +212,15 @@ func scanCommentResponse(row commentRowScanner) (*models.CommentResponse, error)
 		}
 		return nil, err
 	}
+
+	if parentID.Valid {
+		comment.ParentID = &parentID.String
+	}
 	return &comment, nil
 }
 
 const commentResponseQuery = `
-	SELECT c.id, c.post_id, c.user_id, u.name, u.username,
+	SELECT c.id, c.post_id, c.user_id, c.parent_id, u.name, u.username,
 	       COALESCE(u.avatar_url, ''), c.content, c.created_at
 	FROM comments c
 	JOIN users u ON c.user_id = u.id

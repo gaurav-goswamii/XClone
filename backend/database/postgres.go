@@ -107,17 +107,20 @@ func Migrate(db *sql.DB) error {
         content TEXT NOT NULL
 	);
 
-	ALTER TABLE message
-	ADD COLUMN IF NOT EXISTS post_id VARCHAR(64)
-	REFERENCES posts(id) ON DELETE SET NULL;
+
 
 	CREATE TABLE IF NOT EXISTS comments (
 		id VARCHAR(64) PRIMARY KEY,
 		post_id VARCHAR(64) NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
 		user_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		parent_id VARCHAR(64) REFERENCES comments(id) ON DELETE CASCADE,
 		content TEXT NOT NULL,
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 	);
+
+		ALTER TABLE comments
+	ADD COLUMN IF NOT EXISTS parent_id VARCHAR(64)
+	REFERENCES comments(id) ON DELETE CASCADE;
 
 	CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments (post_id, created_at);
 	`

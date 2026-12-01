@@ -33,6 +33,7 @@ export default function PostDetailView({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const [isLikePending, setIsLikePending] = useState(false);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null)
 
   useEffect(() => {
     let isCancelled = false;
@@ -196,6 +197,8 @@ const handleCommentDelete = async (commentId: string) => {
     post && post.updated_at && new Date(post.updated_at) > new Date(post.created_at)
   );
 
+  const commentsByParent = new
+
   return (
     <div className="min-h-screen bg-black text-[#e7e9ea] flex justify-center selection:bg-[#1d9bf0]/30 selection:text-white">
       <main className="w-full max-w-[600px] border-x border-[#2f3336] min-h-screen">
@@ -254,13 +257,19 @@ const handleCommentDelete = async (commentId: string) => {
               )}
             </div>
             {currentUser && (
-              <CommentComposer postId={postId} onPosted={handleCommentPosted}/>
+              <CommentComposer
+               postId={postId}
+               parentId={replyingToId}
+               onPosted={handleCommentPosted}/>
             )}
 
             {comments.map((comment) => (
-              <CommentCard key={comment.id} comment={comment} isOwner={comment.user_id === currentUser?.id}
+              <CommentCard 
+              key={comment.id} comment={comment}
+              onReply={() => setReplyingToId(comment.id)}
+              isOwner={comment.user_id === currentUser?.id}
               onDelete={handleCommentDelete}/>
-              
+            
             ))}
           </>
         )}

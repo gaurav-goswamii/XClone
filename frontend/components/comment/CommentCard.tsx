@@ -11,11 +11,13 @@ export interface CommentResponse {
     author_username: string;
     author_avatar?: string;
     content: string;
+    parent_id: string | null;
     created_at: string;
 }
 
 interface CommentCardProps {
     comment: CommentResponse;
+    onReply?: () => void;
     isOwner?:boolean;
     onDelete?:(commentId: string) => void;
 }
@@ -109,6 +111,12 @@ export default function CommentCard({
                 leading-relaxed text-[#e7e9ea]">
                     {comment.content}
                 </p>
+
+                {onReply && (
+                    <button type="button" onClick={onReply}>
+                          Reply
+                    </button>
+                )}
             </div>
         </article>
     );

@@ -31,6 +31,7 @@ type Comment struct {
 	ID        string    `json:"id"`
 	PostID    string    `json:"post_id"`
 	UserID    string    `json:"user_id"`
+	ParentID *string `json:"parent_id"`
 	Content   string    `json:"content"`
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -89,6 +90,7 @@ type CommentResponse struct {
 	AuthorName     string    `json:"author_name"`
 	AuthorUsername string    `json:"author_username"`
 	AuthorAvatar   string    `json:"author_avatar"`
+	ParentID *string `json:"parent_id"`
 	Content        string    `json:"content"`
 	CreatedAt      time.Time `json:"created_at"`
 }

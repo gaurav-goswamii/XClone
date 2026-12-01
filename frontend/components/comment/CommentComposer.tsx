@@ -8,6 +8,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 interface CommentComposerProps {
     postId: string;
+    parentId?: string | null;
     onPosted: (comment: CommentResponse) => void;
 }
 
@@ -21,11 +22,13 @@ interface CreateCommentResponse {
 
 export default function CommentComposer({
     postId,
+    parentId = null,
     onPosted,
 }: CommentComposerProps) {
     const [content, setContent] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [replyingToId, setReplyingToId] = useState<string | null>(null)
 
     const trimmedContent = content.trim();
 
@@ -44,7 +47,9 @@ export default function CommentComposer({
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
                     credentials: "include",
-                    body: JSON.stringify({content: trimmedContent}),
+                    body: JSON.stringify({
+                    content: trimmedContent,
+                    parent_id: parentId ?? null,}),
                 }
             )
          

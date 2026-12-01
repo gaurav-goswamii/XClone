@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import UserAvatar from "../ui/UserAvatar";
 import { useRouter } from "next/navigation";
-import { error } from "console";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
@@ -43,7 +42,7 @@ interface PostCardProps {
   onDelete?: (postId: string) => void;
 }
 
-const openChatForRecipent = async (username: string) => {
+const openChatForRecipient = async (username: string) => {
   const cleanUsername = username.trim().replace(/^@/, "").toLowerCase()
 
     const response = await fetch(`${API_BASE}/api/chats`, {
@@ -82,7 +81,7 @@ export default function PostCard({
 
 const handleShare = async () => {
   try{
-    const chatID = await openChatForRecipent(recipientUsername)
+    const chatID = await openChatForRecipient(recipientUsername)
     console.log("chat to share into", chatID)
 
     const response = await fetch(
@@ -98,8 +97,8 @@ const handleShare = async () => {
     if (!response.ok) {
       throw new Error("Could not share the post.")
     }
-  } catch {
-    console.error(error)
+  } catch (err){
+    console.error(err)
   }
 }
 
@@ -296,7 +295,7 @@ const handleShare = async () => {
           onChange={(event) => SetRecipientUsername(event.target.value)}
           placeholder="@username"/>
           <button
-            type="submit"
+            type="button"
             className="flex items-center gap-2 group hover:text-[#1d9bf0] transition cursor-pointer p-1 -m-1 rounded-full"
             aria-label="Share"
              onClick={handleShare}
@@ -310,6 +309,7 @@ const handleShare = async () => {
                 />
               </svg>
             </div>
+            <span>Share</span>
           </button>
         </div>
       </div>

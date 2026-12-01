@@ -46,6 +46,7 @@ func (c *CommentController) requireAuth(w http.ResponseWriter, r *http.Request) 
 
 type CreateCommentRequest struct {
 	Content string `json:"content"`
+	ParentID *string `json:"parent_id"`
 }
 
 func writeCommentError(w http.ResponseWriter, err error, fallback string) {
@@ -119,6 +120,7 @@ func (c *CommentController) CreateCommentHandler(w http.ResponseWriter, r *http.
 		ID:      utils.GenerateCommentID(),
 		PostID:  postID,
 		UserID:  claims.UserID,
+		ParentID: req.ParentID,
 		Content: req.Content,
 	}
 
