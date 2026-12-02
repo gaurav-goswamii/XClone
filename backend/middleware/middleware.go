@@ -10,7 +10,7 @@ func CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 
-		allowedOrigin := "https://xlolita.com"
+		allowedOrigin := "https://x-clone-three-smoky.vercel.app"
 
 
 		if origin == allowedOrigin || origin == "http://localhost:3000"{
