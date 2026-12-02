@@ -3,7 +3,6 @@ package controllers
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -98,30 +97,25 @@ func (c *CommentController) CreateCommentHandler(w http.ResponseWriter, r *http.
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxCommentBodyBytes)
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
 	var req CreateCommentRequest
-	if err := decoder.Decode(&req); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		var tooBig *http.MaxBytesError
+
 		if errors.As(err, &tooBig) {
 			writeError(w, http.StatusRequestEntityTooLarge, "request body is too large")
 			return
 		}
-		writeError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	comment := &models.Comment{
-		ID:      utils.GenerateCommentID(),
-		PostID:  postID,
-		UserID:  claims.UserID,
+		ID:       utils.GenerateCommentID(),
+		PostID:   postID,
+		UserID:   claims.UserID,
 		ParentID: req.ParentID,
-		Content: req.Content,
+		Content:  req.Content,
 	}
 
 	created, err := c.commentService.CreateComment(comment)

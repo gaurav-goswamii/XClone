@@ -33,12 +33,11 @@ export default function PostDetailView({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const [isLikePending, setIsLikePending] = useState(false);
-  const [replyingToId, setReplyingToId] = useState<string | null>(null)
 
   useEffect(() => {
     let isCancelled = false;
 
-    fetch(`${API_BASE}/api/posts/${encodeURIComponent(postId)}`, {
+    fetch(`${API_BASE}/api/posts/${postId}`, {
       credentials: "include",
     })
       .then(async (res) => {
@@ -131,7 +130,6 @@ const handleLike = async (postId: string, nextLiked: boolean) => {
   }
 }
 
-  
 
   const handleDelete = async () => {
     if (!window.confirm("Delete this post? This cannot be undone.")) return;
@@ -197,7 +195,14 @@ const handleCommentDelete = async (commentId: string) => {
     post && post.updated_at && new Date(post.updated_at) > new Date(post.created_at)
   );
 
-  const commentsByParent = new
+  const replyCounts = new Map<string, number>()
+
+  for (const comment of comments) {
+    if (comment.parent_id === null) continue;
+
+    replyCounts.set(comment.parent_id,
+       (replyCounts.get(comment.parent_id) ?? 0) + 1,)
+  }
 
   return (
     <div className="min-h-screen bg-black text-[#e7e9ea] flex justify-center selection:bg-[#1d9bf0]/30 selection:text-white">
@@ -259,14 +264,16 @@ const handleCommentDelete = async (commentId: string) => {
             {currentUser && (
               <CommentComposer
                postId={postId}
-               parentId={replyingToId}
+               parentId={null}
                onPosted={handleCommentPosted}/>
             )}
 
-            {comments.map((comment) => (
+            {comments.filter((comment) => comment.parent_id === null)
+            .map((comment) => (
               <CommentCard 
-              key={comment.id} comment={comment}
-              onReply={() => setReplyingToId(comment.id)}
+              key={comment.id}
+              comment={comment}
+              replyCount={replyCounts.get(comment.id) ?? 0}
               isOwner={comment.user_id === currentUser?.id}
               onDelete={handleCommentDelete}/>
             
