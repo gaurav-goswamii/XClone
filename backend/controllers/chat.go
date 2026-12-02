@@ -96,7 +96,10 @@ func (c *ChatController) ChatsHandler(w http.ResponseWriter, r *http.Request) {
 
 var chatUpgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		return r.Header.Get("Origin") == "http://localhost:3000"
+		origin := r.Header.Get("Origin")
+
+		return origin == "http://localhost:3000" ||
+		origin == "https://xlolita.com"
 	}}
 
 func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Request) {
