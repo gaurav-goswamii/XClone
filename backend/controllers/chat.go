@@ -99,7 +99,7 @@ var chatUpgrader = websocket.Upgrader{
 		origin := r.Header.Get("Origin")
 
 		return origin == "http://localhost:3000" ||
-		origin == "https://xlolita.com"
+		origin == "https://x-clone-three-smoky.vercel.app"
 	}}
 
 func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Request) {
