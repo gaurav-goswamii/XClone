@@ -6,6 +6,7 @@ import UserAvatar from "@/components/ui/UserAvatar";
 import type { CurrentUser } from "@/lib/user";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
+const WS_BASE = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8080";
 const MESSAGE_LIMIT = 2000;
 
 interface Chat {
@@ -175,11 +176,11 @@ export default function MessagesView({ user }: MessagesViewProps) {
 
     let cancelled = false;
     //http to ws
-    const socketURL = API_BASE.replace(/^http/, "ws");
+    // const socketURL = API_BASE.replace(/^http/, "ws");
     // connct to addres
     const socket = new WebSocket(
       //build ws address
-      new URL(`/api/chats/${chatID}/ws`, socketURL).toString(),
+      new URL(`/api/chats/${chatID}/ws`, WS_BASE).toString(),
     );
     //saving connection for other handlers access
     socketRef.current = socket;
