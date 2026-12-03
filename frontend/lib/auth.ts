@@ -2,9 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import type { CurrentUser } from "./user";
 
-// Use the private server-to-server URL here. Browser requests go through the
-// same-origin /api rewrite so the auth cookie is scoped to the frontend host.
-const API_BASE = process.env.API_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 /**
  * Reads the signed-in user, or null when the request carries no valid session.
