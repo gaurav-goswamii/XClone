@@ -102,6 +102,8 @@ func SetupRouter(
 	mux.HandleFunc("/api/chats/{id}/messages", chatController.MessagesHandler)
 	mux.HandleFunc("/api/chats/{id}/ws", chatController.ChatWebSocketHandler)
 
+	mux.HandleFunc("/api/auth/ws-ticket", chatController.WebSocketTicketHandler)
+
 	handler := middleware.CORSMiddleware(mux)
 	handler = middleware.LoggerMiddleware(handler)
 

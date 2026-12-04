@@ -11,14 +11,25 @@ import (
 	"strings"
 
 	"github.com/gorilla/websocket"
+
+	"sync"
+	"time"
 )
 
 const maxChatBodyBytes = 16 << 10
 
+type webSocketTicket struct {
+    userID    string
+    expiresAt time.Time
+}
+
 type ChatController struct {
-	chatService *service.ChatService
-	jwtSecret   string
-	hub         *realtime.Hub
+    chatService *service.ChatService
+    jwtSecret   string
+    hub         *realtime.Hub
+
+    ticketMu  sync.Mutex
+    wsTickets map[string]webSocketTicket
 }
 
 func NewChatController(chatService *service.ChatService, jwtSecret string, hub *realtime.Hub) *ChatController {
@@ -26,6 +37,8 @@ func NewChatController(chatService *service.ChatService, jwtSecret string, hub *
 		chatService: chatService,
 		jwtSecret:   jwtSecret,
 		hub:         hub,
+		    wsTickets:   make(map[string]webSocketTicket),
+
 	}
 }
 
@@ -45,6 +58,72 @@ func (c *ChatController) requireAuth(w http.ResponseWriter, r *http.Request) (*u
 
 	return claims, true
 }
+
+
+func (c *ChatController) WebSocketTicketHandler(w http.ResponseWriter, r *http.Request) {
+    if r.Method != http.MethodGet {
+        writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+        return
+    }
+
+    claims, ok := c.requireAuth(w, r)
+    if !ok {
+        return
+    }
+
+    ticket, err := utils.GenerateRandomToken(32)
+    if err != nil {
+        writeError(w, http.StatusInternalServerError, "could not create chat ticket")
+        return
+    }
+
+    c.ticketMu.Lock()
+    now := time.Now()
+
+    // Remove expired tickets so this map doesn't grow indefinitely.
+    for existingTicket, stored := range c.wsTickets {
+        if !now.Before(stored.expiresAt) {
+            delete(c.wsTickets, existingTicket)
+        }
+    }
+
+    c.wsTickets[ticket] = webSocketTicket{
+        userID:    claims.UserID,
+        expiresAt: now.Add(30 * time.Second),
+    }
+    c.ticketMu.Unlock()
+
+    w.Header().Set("Cache-Control", "no-store")
+    writeJSON(w, http.StatusOK, APIResponse{
+        Status: "success",
+        Data:   map[string]string{"ticket": ticket},
+    })
+}
+
+func (c *ChatController) consumeWebSocketTicket(r *http.Request) string {
+    const prefix = "xclone-auth."
+
+    for _, protocol := range websocket.Subprotocols(r) {
+        if !strings.HasPrefix(protocol, prefix) {
+            continue
+        }
+
+        ticket := strings.TrimPrefix(protocol, prefix)
+
+        c.ticketMu.Lock()
+        stored, ok := c.wsTickets[ticket]
+        delete(c.wsTickets, ticket) // A ticket can only be used once.
+        c.ticketMu.Unlock()
+
+        if !ok || !time.Now().Before(stored.expiresAt) {
+            return ""
+        }
+        return stored.userID
+    }
+
+    return ""
+}
+
 
 type StartChatRequest struct {
 	Username string `json:"username"`
@@ -108,10 +187,13 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	claims, ok := c.requireAuth(w, r)
-	if !ok {
+	userID := c.consumeWebSocketTicket(r)
+    if userID == "" {
+		writeError(w, http.StatusUnauthorized, "missing or invalid chat tickets")
 		return
 	}
+	claims := &utils.JWTClaims{UserID: userID}
+
 
 	chatID := strings.TrimSpace(r.PathValue("id"))
 	if chatID == "" {
