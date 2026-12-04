@@ -100,7 +100,7 @@ func (c *ChatController) WebSocketTicketHandler(w http.ResponseWriter, r *http.R
     })
 }
 
-func (c *ChatController) consumeWebSocketTicket(r *http.Request) string {
+func (c *ChatController) consumeWebSocketTicket(r *http.Request) (string, string) {
     const prefix = "xclone-auth."
 
     for _, protocol := range websocket.Subprotocols(r) {
@@ -112,16 +112,16 @@ func (c *ChatController) consumeWebSocketTicket(r *http.Request) string {
 
         c.ticketMu.Lock()
         stored, ok := c.wsTickets[ticket]
-        delete(c.wsTickets, ticket) // A ticket can only be used once.
+        delete(c.wsTickets, ticket)
         c.ticketMu.Unlock()
 
         if !ok || !time.Now().Before(stored.expiresAt) {
-            return ""
+            return "", ""
         }
-        return stored.userID
+        return stored.userID, protocol
     }
 
-    return ""
+    return "", ""
 }
 
 
@@ -187,12 +187,24 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	userID := c.consumeWebSocketTicket(r)
-    if userID == "" {
-		writeError(w, http.StatusUnauthorized, "missing or invalid chat tickets")
-		return
-	}
-	claims := &utils.JWTClaims{UserID: userID}
+	userID, authProtocol := c.consumeWebSocketTicket(r)
+if userID == "" || authProtocol == "" {
+    writeError(w, http.StatusUnauthorized, "missing or invalid chat ticket")
+    return
+}
+
+claims := &utils.JWTClaims{UserID: userID}
+
+// Keep the existing chat membership check above this point.
+
+upgrader := websocket.Upgrader{
+    CheckOrigin:  chatUpgrader.CheckOrigin,
+    Subprotocols: []string{authProtocol},
+}
+conn, err := upgrader.Upgrade(w, r, nil)
+if err != nil {
+    return
+}
 
 
 	chatID := strings.TrimSpace(r.PathValue("id"))
@@ -206,10 +218,6 @@ func (c *ChatController) ChatWebSocketHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	conn, err := chatUpgrader.Upgrade(w, r, nil)
-	if err != nil {
-		return
-	}
 	//run when readpump gets message(json -> go struct)
 	onMessage := func(_ *realtime.Client, payload []byte) {
 		var req SendMessageRequest
